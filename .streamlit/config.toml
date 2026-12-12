@@ -1,0 +1,23 @@
+[theme]
+base = "light"
+# meritme · ruhig, neutral, nachvollziehbar
+# Grund Salbei-Grau, Flächen fast weiß, Hauptaktion dunkel. Grün (#3E6A4C) nur für Belegtes, gesetzt in der App.
+primaryColor = "#1E231F"
+backgroundColor = "#F0F0EA"
+secondaryBackgroundColor = "#FBFBF8"
+textColor = "#1E231F"
+borderColor = "#D9D9D0"
+baseRadius = "10px"
+# Schriften (Google Fonts): Inter für alles, womit man arbeitet; Newsreader für Titel; IBM Plex Mono für Kennungen und Zahlen
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
+codeFont = "'IBM Plex Mono':https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#F0F0EA"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
