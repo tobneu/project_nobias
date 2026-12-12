@@ -1,0 +1,10 @@
+.git
+.vscode
+**/__pycache__
+**/.ipynb_checkpoints
+data/raw/djinni
+data/processed/*
+!data/processed/jobmarket_data-engineer_180cv_2026-10-20.parquet
+twins
+notebooks
+docs
