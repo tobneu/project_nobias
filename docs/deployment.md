@@ -19,10 +19,14 @@ Seit 12.12.2026 läuft das Dashboard unter https://meritme.neumann.wtf.
 ## Value Test
 
 Der Test läuft in derselben App unter `/survey`, die Verwaltung unter `/verwaltung`. Dort bearbeiten wir Texte und
-Fragen, erstellen Links, stufen den Prüffall ein und laden die Antworten als CSV herunter.
+Fragen, erstellen Links, lesen die Begründungen und laden die Antworten als CSV herunter.
 
-Die beiden Auswahlaufgaben berechnet `scripts/build_testfaelle.py` beim Bauen mit unserem Matching. Pro Aufgabe gibt es
-einen erfundenen CV aus `app/testfaelle/`, die übrigen fünf kommen aus dem eingefrorenen Markt.
+Die Stellen und Lebensläufe sind erfunden und liegen in `app/testfaelle/`. Skills und Scores dazu berechnet
+`scripts/build_testfaelle.py` beim Bauen mit unserem Matching. Wer dort etwas ändert, muss auch die Verständnisfragen
+und die Auflösung in `app/umfrage_inhalte.json` prüfen.
+
+Neue Texte aus dem Repo gelten nach dem Deploy automatisch, solange in der Verwaltung niemand eigene gespeichert hat.
+Sonst dort auf „Startfassung aus dem Repo wiederherstellen“ klicken.
 
 Vor dem ersten Deploy brauchen wir in Coolify zwei Dinge:
 

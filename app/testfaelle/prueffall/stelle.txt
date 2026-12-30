@@ -1,0 +1,12 @@
+Python Developer
+We run an online shop for sports equipment and are looking for a Python developer.
+
+Must have
+- Python. Our whole shop is written in Python.
+
+Also required
+- JavaScript
+- SQL
+- Git
+- Agile development
+- DevOps

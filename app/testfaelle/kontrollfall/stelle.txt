@@ -1,0 +1,11 @@
+Data Analyst
+We are a supermarket chain and are looking for a data analyst.
+
+Must have
+- SQL. You use it every day to analyse our sales figures.
+
+Also required
+- Python
+- Business intelligence
+- Data mining
+- Data visualisation software

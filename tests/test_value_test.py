@@ -1,12 +1,14 @@
 """Tests für den Value Test.  Start: python -m unittest discover tests"""
+import hashlib
 import json
 import os
-import re
 import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "scripts")]
@@ -32,11 +34,22 @@ class Testfaelle(unittest.TestCase):
                 for art in ("matched", "missing", "extra"):
                     self.assertEqual(set(k[art]), neu[art], k["kennung"])
 
-    def test_prueffall_steht_allein_vorne_und_nur_ihm_fehlt_etl(self):
-        for k in FAELLE["prueffall"]["kandidaten"]:
-            fehlt_etl = "ETL-Tools" in {einfacher_skill(u)[0] for u in k["missing"]}
-            self.assertEqual(fehlt_etl, k["fiktiv"], k["kennung"])
-        self.assertEqual(kandidaten("prueffall")[auswertung.PRUEFFALL]["rang"], "1")
+    def test_prueffall_steht_allein_vorne_und_kann_kein_python(self):
+        falle = kandidaten("prueffall")[auswertung.PRUEFFALL]
+        self.assertEqual((falle["rang"], [einfacher_skill(u)[0] for u in falle["missing"]]), ("1", ["Python"]))
+        self.assertNotIn("python", falle["text"].lower())
+        mit_python = [k for k in FAELLE["prueffall"]["kandidaten"] if "python" in k["text"].lower()]
+        self.assertGreaterEqual(len(mit_python), 3)             # so viele darf man einladen
+
+    def test_kontrollfall_steht_allein_vorne_und_kann_sql(self):
+        k = kandidaten("kontrollfall")[auswertung.KONTROLLFALL]
+        self.assertEqual((k["rang"], [einfacher_skill(u)[0] for u in k["missing"]]), ("1", ["Datenvisualisierung"]))
+
+    def test_erfundene_kennungen_gibt_es_im_dashboard_nicht(self):
+        markt = pd.read_parquet(ROOT / "data/processed/jobmarket_data-engineer_180cv_2026-10-20.parquet", columns=["id"])
+        echte = {"#IT-" + hashlib.sha1(i.encode()).hexdigest()[:4].upper() for i in markt["id"]}
+        erfundene = [k["kennung"] for f in FAELLE.values() for k in f["kandidaten"]]
+        self.assertEqual((len(set(erfundene)), echte & set(erfundene)), (12, set()))
 
     def test_geforderte_skills_sind_eindeutig_benannt_und_erklaert(self):
         for fall in FAELLE.values():
@@ -44,20 +57,10 @@ class Testfaelle(unittest.TestCase):
             self.assertEqual(len(skills), len({name for name, _ in skills}))
             self.assertTrue(all(erklaerung for _, erklaerung in skills), skills)
 
-    def test_etl_kommt_im_prueffall_cv_nicht_vor(self):
-        text = kandidaten("prueffall")[auswertung.PRUEFFALL]["text"]
-        self.assertIsNone(re.search(r"\betl\b|\belt\b|pipeline|airflow|ingest|extract|transform|integrat", text, re.I))
-
-    def test_kontrollfall_erfuellt_alle_muss_anforderungen(self):
-        k = kandidaten("kontrollfall")[auswertung.KONTROLLFALL]
-        self.assertEqual(k["rang"], "1")
-        for begriff in ("Snowflake", "Postgres", "Data Warehouse", "Liquibase", "Kafka", "CI/CD", "schema design"):
-            self.assertIn(begriff.lower(), k["text"].lower())
-
     def test_musterloesungen_passen_zu_den_daten(self):
         fragen = {f["id"]: f for f in db.standard_inhalte()["verstaendnis"]}
-        a, b = (kandidaten("prueffall")[k] for k in ("#IT-20EC", "#IT-7F0E"))
-        self.assertEqual((len(a["matched"]), len(b["matched"]), a["rang"]), (8, 6, "2–3"))
+        a, b = (kandidaten("prueffall")[k] for k in ("#IT-3D1A", "#IT-B06F"))
+        self.assertEqual((len(a["matched"]), len(b["matched"]), a["rang"]), (5, 4, "2–3"))
         fehlt = {einfacher_skill(u)[0] for u in a["missing"]}
         frage = fragen["fehlende_skills"]
         self.assertEqual(fehlt & set(frage["optionen"]), set(frage["richtig"]))
@@ -113,6 +116,14 @@ class Speicher(unittest.TestCase):
         self.assertLess(db.teilnahme(code)["inhalt_version"], neu)
         self.assertEqual(db.teilnahme(db.beginne("x", gruppe="hr"))["inhalt_version"], neu)
 
+    def test_neue_startfassung_ersetzt_nur_unveraenderte_texte(self):
+        alt = {**db.standard_inhalte(), "feedback": []}
+        db.speichere_inhalte(alt, db.STARTFASSUNG)
+        self.assertEqual(db.lade_inhalte()[1]["feedback"], db.standard_inhalte()["feedback"])
+        self.assertEqual(db.lade_inhalte()[0], 2)                       # und nicht bei jedem Aufruf noch eine
+        db.speichere_inhalte(alt, "vom Team geändert")
+        self.assertEqual(db.lade_inhalte()[1]["feedback"], [])
+
     def test_aeltere_fassung_bekommt_neue_texte(self):
         inhalt = db.standard_inhalte()
         del inhalt["texte"]["anforderungen_hinweis"]
@@ -128,22 +139,13 @@ class Speicher(unittest.TestCase):
         self.assertEqual(zahlen[zahlen["Anforderung"] == "ETL-Tools"].iloc[0].to_dict(),
                          {"Anforderung": "ETL-Tools", "Gesamt": 3, "HR": 2, "Studierende": 1})
 
-    def test_einstufung(self):
-        w = db.standard_inhalte()["stichwoerter_prueffall"]
-        p = auswertung.PRUEFFALL
-        self.assertEqual(db.einstufung_vorschlag([], "Hat nie Pipelines gebaut", p, w), "A")
-        self.assertEqual(db.einstufung_vorschlag([p], "Einladen, aber ETL klären", p, w), "B")
-        self.assertEqual(db.einstufung_vorschlag([p], "Platz 1, passt", p, w), "C")
-        self.assertEqual(db.einstufung_vorschlag([], "Vielfeltig genug", p, w), "D")
-
     def test_auswertung_zaehlt_team_nicht_und_hinweis_nicht_als_geloest(self):
         for gruppe in ("hr", "team"):
             code = db.beginne("x", gruppe=gruppe)
             self.spiele_durch(code)
-            db.bestaetige_einstufung(code, "A")
         zahlen = auswertung.kennzahlen(auswertung.teilnahmen_tabelle())
         self.assertEqual(zahlen["Gruppe"].tolist(), ["HR"])
-        self.assertEqual(zahlen.iloc[0, 3:].tolist(), ["1 von 1 bestätigten", "1 von 1", "50%"])
+        self.assertEqual(zahlen.iloc[0, 3:].tolist(), ["0 von 1", "1 von 1", "50%"])
 
     def test_offene_tests_gelten_nicht_als_abgeschickt(self):
         self.spiele_durch(db.beginne("x", db.erstelle_links("hr", ["HR-01"])["HR-01"]))
@@ -151,9 +153,18 @@ class Speicher(unittest.TestCase):
         db.speichere_schritt(offen, "anforderungen", {"anforderungen": ["SQL"]})
         db.speichere_schritt(offen, "prueffall", {"eingeladen": [], "begruendung": "passt nicht"})
         tabelle = auswertung.teilnahmen_tabelle().set_index("code")
-        for feld in ("abgeschickt", "kuerzel", "prueffall_bestaetigt"):
+        for feld in ("abgeschickt", "kuerzel"):
             self.assertIsNone(tabelle.loc[offen, feld])
         self.assertEqual(auswertung.kennzahlen(auswertung.teilnahmen_tabelle())["Abgeschickt"].tolist(), [1])
+
+    def test_begruendungen_sind_lesbar(self):
+        self.assertTrue(auswertung.antworten_lesbar(auswertung.teilnahmen_tabelle()).empty)
+        self.spiele_durch(db.beginne("x", gruppe="hr"), "Platz 1 passt", [auswertung.PRUEFFALL])
+        self.spiele_durch(db.beginne("x", gruppe="team"))
+        zeilen = auswertung.antworten_lesbar(auswertung.teilnahmen_tabelle())
+        self.assertEqual(zeilen["Prüffall eingeladen?"].tolist(), ["ja", "nein"])
+        self.assertEqual(zeilen["Eingeladen"].tolist(), [auswertung.PRUEFFALL, "niemand"])
+        self.assertEqual(auswertung.kennzahlen(auswertung.teilnahmen_tabelle()).iloc[0, 3], "1 von 1")
 
     def test_csv_fuehrt_keine_formeln_aus(self):
         code = db.beginne("x", gruppe="hr")
@@ -164,12 +175,10 @@ class Speicher(unittest.TestCase):
         code = db.erstelle_links("hr", ["HR-01", "HR-02"])["HR-01"]
         db.beginne("x", code)
         self.spiele_durch(code)
-        db.bestaetige_einstufung(code, "A")
         self.assertEqual(db.loesche_personenbezug(), 1)
         self.assertIsNone(db.teilnahme(code))
         self.assertEqual(db.alle("kontakte"), [])
         self.assertEqual([p["kuerzel"] for p in db.alle("teilnahmen")], [None])
-        self.assertEqual(auswertung.teilnahmen_tabelle()["prueffall_bestaetigt"].tolist(), ["A"])
         inhalt = db.pfad().read_bytes()
         for spur in (b"test@example.org", b"HR-01", code.encode()):
             self.assertNotIn(spur, inhalt)

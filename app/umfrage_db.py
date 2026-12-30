@@ -5,7 +5,6 @@ Ort: Umgebungsvariable MERITME_DB, sonst data/processed/umfrage.db. Ohne Streaml
 import json
 import os
 import random
-import re
 import secrets
 import sqlite3
 import threading
@@ -15,6 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STANDARD_INHALTE = Path(__file__).resolve().parent / "umfrage_inhalte.json"
+
+STARTFASSUNG = "Startfassung aus dem Repo"
 
 GRUPPEN = {"hr": "HR", "student": "Studierende", "team": "Team (zählt nicht)", "offen": "ohne Gruppe"}
 NICHT_GEWERTET = {"team"}
@@ -33,7 +34,6 @@ CREATE TABLE IF NOT EXISTS ereignisse (id INTEGER PRIMARY KEY AUTOINCREMENT, cod
     schritt TEXT NOT NULL, art TEXT NOT NULL, detail TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kontakte (code TEXT PRIMARY KEY, name TEXT NOT NULL, erreichbar TEXT NOT NULL,
     zustimmung TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS einstufungen (code TEXT PRIMARY KEY, fall TEXT NOT NULL, zeit TEXT NOT NULL);
 """
 
 
@@ -82,8 +82,12 @@ def _version_anlegen(con, inhalt: dict, notiz: str) -> int:
 
 
 def _neueste_version(con) -> int:
-    version = con.execute("SELECT MAX(version) FROM inhalte").fetchone()[0]
-    return version or _version_anlegen(con, standard_inhalte(), "Startfassung aus dem Repo")
+    """Hat das Team noch nichts selbst geändert, gilt nach einem Deploy automatisch die neue Startfassung."""
+    neueste = con.execute("SELECT version, notiz, inhalt FROM inhalte ORDER BY version DESC LIMIT 1").fetchone()
+    standard = standard_inhalte()
+    if neueste is None or (neueste["notiz"].startswith(STARTFASSUNG) and json.loads(neueste["inhalt"]) != standard):
+        return _version_anlegen(con, standard, STARTFASSUNG)
+    return neueste["version"]
 
 
 def lade_inhalte(version: int | None = None) -> tuple[int, dict]:
@@ -225,27 +229,8 @@ def reihenfolge(code: str, fall: str, kennungen: list[str]) -> list[str]:
 
 # =========================================================================================== Auswertung
 
-def einstufung_vorschlag(eingeladen: list[str], begruendung: str, prueffall: str, stichwoerter: list[str]) -> str:
-    """A nicht gewählt, Lücke genannt · B gewählt, Lücke genannt · C gewählt · D nicht gewählt, anderer Grund.
-
-    Nur ein Vorschlag per Stichwort: „ETL passt gut“ würde auch als genannt zählen. Das Team bestätigt von Hand.
-    """
-    muster = r"(?<!\w)(" + "|".join(map(re.escape, stichwoerter)) + r")(?!\w)"
-    genannt = bool(stichwoerter) and re.search(muster, begruendung, re.IGNORECASE) is not None
-    if prueffall in eingeladen:
-        return "B" if genannt else "C"
-    return "A" if genannt else "D"
-
-
-def bestaetige_einstufung(code: str, fall: str) -> None:
-    if fall not in "ABCD" or len(fall) != 1:
-        raise ValueError("Einstufung muss A, B, C oder D sein")
-    with verbindung() as con:
-        con.execute("INSERT OR REPLACE INTO einstufungen VALUES (?, ?, ?)", (code, fall, jetzt()))
-
-
 def alle(tabelle: str) -> list[dict]:
-    if tabelle not in {"teilnahmen", "antworten", "ereignisse", "kontakte", "einstufungen"}:
+    if tabelle not in {"teilnahmen", "antworten", "ereignisse", "kontakte"}:
         raise ValueError(tabelle)
     with verbindung() as con:
         return [dict(z) for z in con.execute(f"SELECT * FROM {tabelle}")]
@@ -262,7 +247,7 @@ def loesche_personenbezug() -> int:
         codes = [z[0] for z in con.execute("SELECT code FROM teilnahmen")]
         for alt in codes:
             neu = "anonym-" + secrets.token_hex(6)
-            for tabelle in ("teilnahmen", "antworten", "ereignisse", "einstufungen"):
+            for tabelle in ("teilnahmen", "antworten", "ereignisse"):
                 con.execute(f"UPDATE {tabelle} SET code = ? WHERE code = ?", (neu, alt))
         con.execute("UPDATE teilnahmen SET kuerzel = NULL")
     con = sqlite3.connect(pfad(), timeout=15)

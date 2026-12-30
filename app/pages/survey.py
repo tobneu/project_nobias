@@ -211,7 +211,7 @@ def zeige_stelle(name: str) -> None:
     st.markdown('<div class="spalte-titel">Geforderte Skills</div>'
                 + chips(job["gefordert"], "extra", name=skill_name, erklaerung=skill_erklaerung), unsafe_allow_html=True)
     with st.expander("Stellenanzeige und Erklärung der Skills"):
-        st.text(job["text"].replace("**", ""))
+        st.text(job["text"])
         st.markdown("**Geforderte Skills, die MeritMe daraus gelesen hat**")
         st.markdown("\n".join(f"- {skill_mit_erklaerung(u)}" for u in sorted(job["gefordert"], key=skill_name)))
 
@@ -260,7 +260,7 @@ def zeige_shortlist(name: str, score_zeigen: bool, waehlbar: bool = False, frage
 def aufgabe_anforderungen() -> None:
     st.title(t["anforderungen_titel"])
     st.markdown(t["anforderungen_text"])
-    with st.container(border=True, height=420):
+    with st.container(border=True):
         st.text(faelle["prueffall"]["job"]["text"])
     with st.container(border=True):
         st.markdown(f"**{t['anforderungen_frage']}**")

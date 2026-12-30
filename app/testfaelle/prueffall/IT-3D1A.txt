@@ -1,0 +1,10 @@
+Python Developer
+Skills: Python, SQL, Git, agile development
+
+2020 - today: Python developer at an online book store
+Builds the shop in Python.
+
+2017 - 2020: Junior developer at a software company
+Wrote small Python programs for customers.
+
+English: fluent

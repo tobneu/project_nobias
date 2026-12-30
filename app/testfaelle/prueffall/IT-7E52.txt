@@ -1,0 +1,10 @@
+Software Developer
+Skills: Python, JavaScript, SQL, Git
+
+2019 - today: Software developer at a hotel chain
+Develops the booking system in Python.
+
+2016 - 2019: Developer at a newspaper
+Looked after the website.
+
+English: good

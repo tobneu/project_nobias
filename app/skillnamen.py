@@ -43,25 +43,16 @@ ANZEIGE_NAMEN = {
 
 # Alle geforderten Skills der beiden Testfälle, eigene Übersetzung. Die Testpersonen kommen nicht aus der IT.
 EINFACHE_SKILLS = {
+    "Python (computer programming)": ("Python", "eine Programmiersprache"),
+    "JavaScript": ("JavaScript", "Programmiersprache für Webseiten"),
     "SQL": ("SQL", "Sprache, um Daten aus Datenbanken abzufragen"),
-    "query languages": ("Abfragesprachen", "Sprachen zum Abfragen von Daten, SQL ist die bekannteste"),
-    "Python (computer programming)": ("Python", "verbreitete Programmiersprache, oft für Datenarbeit"),
-    "database management systems": ("Datenbanksysteme", "Software, die Daten speichert und verwaltet, z. B. MySQL"),
-    "PostgreSQL": ("PostgreSQL", "ein verbreitetes Datenbanksystem"),
-    "data extraction, transformation and loading tools":
-        ("ETL-Tools", "Werkzeuge, die Daten aus verschiedenen Quellen holen, umwandeln und laden"),
+    "database management systems": ("Datenbanksysteme", "Software, die Daten speichert und verwaltet"),
+    "tools for software configuration management":
+        ("Versionsverwaltung", "speichert alle Änderungen am Programmcode, z. B. mit Git"),
+    "Agile development": ("Agile Entwicklung", "in kurzen Etappen entwickeln und sich oft abstimmen"),
+    "DevOps": ("DevOps", "Software entwickeln und zugleich zuverlässig betreiben"),
     "business intelligence": ("Business Intelligence", "Daten für Berichte und Entscheidungen aufbereiten"),
-    "data engineering": ("Data Engineering", "Systeme bauen, die große Datenmengen sammeln und verarbeiten"),
-    "data warehouse": ("Data Warehouse", "zentraler Datenspeicher für Berichte und Analysen"),
-    "implement data warehousing techniques":
-        ("Data-Warehouse-Techniken", "Daten im zentralen Speicher so ordnen, dass man sie gut auswerten kann"),
-    "data models": ("Datenmodelle", "beschreiben, wie Daten aufgebaut sind und zusammenhängen"),
-    "integrate ICT data": ("Daten zusammenführen", "Daten aus mehreren Quellen zu einer Sicht verbinden"),
-    "manage standards for data exchange":
-        ("Standards für Datenaustausch", "festlegen, wie Daten von einem Format ins andere kommen"),
-    "propose ICT solutions to business problems":
-        ("IT-Lösungen vorschlagen", "für Probleme im Unternehmen passende IT-Lösungen finden"),
-    "solution deployment": ("Software ausrollen", "fertige Software installieren und in Betrieb nehmen"),
-    "use automatic programming": ("Code automatisch erzeugen", "Programmcode mit Werkzeugen aus Vorgaben erzeugen"),
-    "web services": ("Webservices", "Schnittstellen, über die Programme im Internet Daten austauschen"),
+    "data analytics": ("Datenanalyse", "Daten auswerten und Schlüsse daraus ziehen"),
+    "data mining": ("Data Mining", "in großen Datenmengen Muster finden"),
+    "data visualisation software": ("Datenvisualisierung", "Software für Diagramme und Übersichten"),
 }

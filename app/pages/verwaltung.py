@@ -4,6 +4,7 @@ Zugang nur mit dem Passwort aus der Umgebungsvariable MERITME_ADMIN_PASSWORT. Is
 """
 import hmac
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -15,8 +16,8 @@ import streamlit as st
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 import umfrage_db as db  # noqa: E402
 from bausteine import LOGO_PATH, LOGO_SVG, fusszeile, stil_laden  # noqa: E402
-from umfrage_auswertung import (PRUEFFALL, als_csv, anforderungen_haeufigkeit, kennzahlen,  # noqa: E402
-                                teilnahmen_tabelle)
+from umfrage_auswertung import (KONTROLLFALL, PRUEFFALL, als_csv, anforderungen_haeufigkeit,  # noqa: E402
+                                antworten_lesbar, kennzahlen, teilnahmen_tabelle)
 
 st.set_page_config(page_title="meritme · Verwaltung", layout="wide",
                    page_icon=str(LOGO_PATH) if LOGO_PATH.exists() else None)
@@ -56,39 +57,21 @@ tabelle = teilnahmen_tabelle()
 # =========================================================================================== Auswertung
 
 with auswertung:
-    st.caption("Nur abgeschickte Tests, ohne Team. Beim Prüffall zählen nur Einstufungen, die ihr bestätigt habt. "
-               "Ziel 2: mindestens zwei Drittel erkannt und 80 % der Aufgaben ohne Hilfe gelöst.")
+    st.caption(f"Nur abgeschickte Tests, ohne Team. **Prüffall** ({PRUEFFALL}): hoher Score, aber das Wichtigste fehlt, "
+               f"sollte also möglichst nicht eingeladen werden. **Kontrollfall** ({KONTROLLFALL}): passt gut, sollte "
+               "eingeladen werden.")
     st.dataframe(kennzahlen(tabelle), hide_index=True)
     st.subheader("Wichtigste Anforderungen")
     st.caption("Wie oft jede Anforderung unter die drei wichtigsten gewählt wurde. Ebenfalls nur abgeschickt, ohne Team.")
     st.dataframe(anforderungen_haeufigkeit(tabelle), hide_index=True)
-    st.subheader("Prüffall einstufen")
-    st.caption(f"A: {PRUEFFALL} nicht gewählt, ETL-Lücke genannt · B: gewählt, Lücke genannt · C: gewählt, Lücke nicht "
-               "genannt · D: nicht gewählt, anderer Grund. A und B gelten als erkannt. Der Vorschlag sucht nur nach "
-               "Stichwörtern, „ETL passt gut“ zählt dabei fälschlich als genannt.")
-    mit_team = st.checkbox("Teamvorschau anzeigen")
-    faelle = tabelle[tabelle["prueffall_vorschlag"].notna()] if "prueffall_vorschlag" in tabelle else tabelle.head(0)
-    if not mit_team and not faelle.empty:
-        faelle = faelle[~faelle["gruppe"].isin(db.NICHT_GEWERTET)]
-    if faelle.empty:
+    st.subheader("Begründungen zum Prüffall")
+    begruendungen = antworten_lesbar(tabelle)
+    if begruendungen.empty:
         st.info("Noch keine Antworten.")
-    for _, z in faelle.iterrows():
-        with st.container(border=True):
-            links_spalte, rechts_spalte = st.columns([4, 1.4])
-            with links_spalte:
-                st.caption(f"{z['kuerzel'] or 'Gruppenlink'} · {db.GRUPPEN[z['gruppe']]} · Variante {z['variante']} · "
-                           + ("abgeschickt" if z["abgeschickt"] else f"offen bei {z['schritt']}"))
-                st.text("Anforderungen: " + ", ".join(f for f in z["anforderungen.anforderungen"] if f)
-                        + (f" · fehlt: {z['anforderungen.fehlt']}" if z.get("anforderungen.fehlt") else ""))
-                st.text("Eingeladen: " + (", ".join(z["prueffall.eingeladen"]) or "niemand"))
-                st.text("Begründung: " + z["prueffall.begruendung"])
-            bestaetigt = z["prueffall_bestaetigt"]
-            wahl = rechts_spalte.radio(f"Vorschlag {z['prueffall_vorschlag']}", list("ABCD"), horizontal=True,
-                                       index="ABCD".index(bestaetigt or z["prueffall_vorschlag"]),
-                                       key=f"fall_{z['code']}")
-            if rechts_spalte.button("Bestätigt, ändern" if bestaetigt else "Bestätigen", key=f"ok_{z['code']}"):
-                db.bestaetige_einstufung(z["code"], wahl)
-                st.rerun()
+    else:
+        # st.table bricht lange Texte um, versteht aber Markdown. Freitext soll genau so erscheinen, wie er getippt wurde.
+        begruendungen["Begründung"] = begruendungen["Begründung"].map(lambda b: re.sub(r"([^\w\s])", r"\\\1", b))
+        st.table(begruendungen, hide_index=True)
 
 
 # =========================================================================================== Links
@@ -162,8 +145,6 @@ with inhalte:
                                       "typ": st.column_config.SelectboxColumn("Art", required=True,
                                                                               options=["skala", "ja_nein", "text"]),
                                       "aktiv": st.column_config.CheckboxColumn("Aktiv", default=True)})
-        st.subheader("Stichwörter für den Einstufungsvorschlag")
-        woerter = st.text_area("Eines pro Zeile", "\n".join(inhalt["stichwoerter_prueffall"]), key=f"s{version}")
         notiz = st.text_input("Was wurde geändert?", key=f"notiz{version}")
         if st.form_submit_button("Als neue Fassung speichern", type="primary"):
             falsch = [f["id"] for f in fragen if not f["richtig"] or not set(f["richtig"]) <= set(f["optionen"])
@@ -176,14 +157,13 @@ with inhalte:
                 st.error("Bitte kurz notieren, was geändert wurde.")
             else:
                 db.speichere_inhalte({"texte": texte, "verstaendnis": fragen,
-                                      "feedback": feedback.to_dict("records"),
-                                      "stichwoerter_prueffall": [w.strip() for w in woerter.splitlines() if w.strip()]},
+                                      "feedback": feedback.to_dict("records")},
                                      notiz.strip())
                 st.rerun()
     st.subheader("Bisherige Fassungen")
     st.dataframe(pd.DataFrame(db.inhalt_versionen()), hide_index=True)
     if st.button("Startfassung aus dem Repo wiederherstellen"):
-        db.speichere_inhalte(db.standard_inhalte(), "Startfassung aus dem Repo wiederhergestellt")
+        db.speichere_inhalte(db.standard_inhalte(), f"{db.STARTFASSUNG} wiederhergestellt")
         st.rerun()
 
 
