@@ -11,7 +11,7 @@ RUN pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu \
 COPY data/raw/esco data/raw/esco
 COPY data/processed/jobmarket_data-engineer_180cv_2026-10-20.parquet data/processed/
 COPY scripts/matching.py scripts/
-COPY app/nachweis.py app/
+COPY app/nachweis.py app/skillnamen.py app/
 
 # Aus den Djinni-Rohdaten (rund 360 MB) nur die Dokumente des eingefrorenen Markts übernehmen
 ARG MARKET=data/processed/jobmarket_data-engineer_180cv_2026-10-20.parquet
@@ -27,8 +27,18 @@ keep('$JOBS', ['id', 'Position', 'Long Description'], 'data/raw/djinni/job_posti
 # Modell laden, ESCO-Embeddings und Skills des Markts vorab berechnen, damit der erste Aufruf schnell ist
 RUN cd app && python -c "from nachweis import label_market, load_market; print(len(label_market(load_market())))"
 
+# Auswahlaufgaben für den Value Test vorab berechnen
+COPY app/bausteine.py app/
+COPY app/testfaelle app/testfaelle
+COPY scripts/build_testfaelle.py scripts/
+RUN python scripts/build_testfaelle.py
+
 # Zur Laufzeit alles aus dem Image, keine Anfragen an Hugging Face
 ENV HF_HUB_OFFLINE=1
+
+# Antworten des Value Tests: In Coolify muss unter /data ein Volume liegen. Fehler nur ins Log, nicht auf die Seite.
+RUN mkdir -p /data
+ENV MERITME_DB=/data/umfrage.db STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none
 
 COPY .streamlit .streamlit
 COPY app app

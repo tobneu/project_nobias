@@ -14,6 +14,32 @@ Seit 12.12.2026 läuft das Dashboard unter https://meritme.neumann.wtf.
    Dockerfile. Den von Coolify haben wir abgeschaltet, weil er curl braucht und das Image keins hat. Nach einem
    Neustart dauert der erste Aufruf etwa 30 Sekunden, danach lädt die Seite in 1 bis 3 Sekunden.
 5. Prüfungen, die jemand in der App speichert (`reviews.json`), sehen alle Besucher, und bei jedem Redeploy sind
-   sie weg. Für den Value Test müssen wir sie pro Person auf einem Volume speichern.
+   sie weg.
+
+## Value Test
+
+Der Test läuft in derselben App unter `/survey`, die Verwaltung unter `/verwaltung`. Dort bearbeiten wir Texte und
+Fragen, erstellen Links, stufen den Prüffall ein und laden die Antworten als CSV herunter.
+
+Die beiden Auswahlaufgaben berechnet `scripts/build_testfaelle.py` beim Bauen mit unserem Matching. Pro Aufgabe gibt es
+einen erfundenen CV aus `app/testfaelle/`, die übrigen fünf kommen aus dem eingefrorenen Markt.
+
+Vor dem ersten Deploy brauchen wir in Coolify zwei Dinge:
+
+1. Unter „Persistent Storage“ ein Volume mit dem Zielpfad `/data`. Dort liegt die Datenbank `umfrage.db`. Ohne Volume
+   sind die Antworten nach jedem Deploy weg, die Verwaltung zeigt dann eine Warnung.
+2. Die Umgebungsvariable `MERITME_ADMIN_PASSWORT` mit einem langen Passwort. Ohne sie bleibt die Verwaltung gesperrt.
+
+Am 28.02.2027 müssen wir in der Verwaltung den Personenbezug löschen, so steht es in der Einwilligung.
+
+Lokal testen:
+
+```
+python scripts/build_testfaelle.py
+MERITME_ADMIN_PASSWORT=test python -m streamlit run app/meritme_app.py
+python -m unittest discover tests
+```
+
+## Lokal mit Docker
 
 Lokal starten: `docker build -t meritme . && docker run -p 8501:8501 meritme`
