@@ -4,9 +4,8 @@ Baut nur auf scripts/matching.py auf und ändert dort nichts. matching.py bleibt
 berechnet werden; hier wird nur erklärt, woher ein Skill kommt.
 
 Benutzt aus matching.py: extract_skills, find_skills_by_meaning, SKILL_PHRASE_PATTERN, SKILLS_BY_PHRASE, ESCOX,
-ESCO_SKILLS, IT_SKILLS, NOISE_SKILLS. Wenn sich deren Namen oder Rückgabe ändern, muss nur diese Datei angepasst werden.
+IT_SKILLS, NOISE_SKILLS. Wenn sich deren Namen oder Rückgabe ändern, muss nur diese Datei angepasst werden.
 """
-import re
 import sys
 from pathlib import Path
 
@@ -15,15 +14,13 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "scripts"))
-from matching import (ESCO_SKILLS, ESCOX, IT_SKILLS, NOISE_SKILLS, SKILL_PHRASE_PATTERN, SKILLS_BY_PHRASE,  # noqa: E402
+from matching import (ESCOX, IT_SKILLS, NOISE_SKILLS, SKILL_PHRASE_PATTERN, SKILLS_BY_PHRASE,  # noqa: E402
                       extract_skills, find_skills_by_meaning)
 
 DJINNI_DIR = ROOT / "data/raw/djinni"
 PROCESSED = ROOT / "data/processed"
 MARKET_FILE = PROCESSED / "jobmarket_data-engineer_180cv_2026-10-20.parquet"   # eingefrorener Markt
 LABEL_CACHE = PROCESSED / "labels_meritme.parquet"
-UNSICHER_BIS = 0.55      # ESCOX-Treffer knapp über der Schwelle 0,5 gelten als unsicher (zur Prüfung anzeigen)
-SKILL_NAME_BY_URI = dict(zip(ESCO_SKILLS["conceptUri"], ESCO_SKILLS["preferredLabel"]))
 
 
 # =========================================================================================== Daten
@@ -104,22 +101,3 @@ def explain_labels(text: str, context: int = 40) -> dict:
                                "ende": start + len(frag) if start >= 0 else None,
                                "aehnlichkeit": float(sim[k, column[uri]])})
     return proof
-
-
-def ist_unsicher(nachweise: list) -> bool:
-    """Nur von ESCOX gefunden und knapp über der Schwelle -> sollte ein Mensch prüfen."""
-    return bool(nachweise) and all(n["quelle"] == "ESCOX" and n["aehnlichkeit"] < UNSICHER_BIS for n in nachweise)
-
-
-def anzeige_name(uri_or_label: str) -> str:
-    """Kurzer Anzeigename: 'Python (computer programming)' -> 'Python'. Eigene Namen in ANZEIGE_NAMEN."""
-    label = SKILL_NAME_BY_URI.get(uri_or_label, uri_or_label)
-    return ANZEIGE_NAMEN.get(label, re.sub(r"\s*\(.*?\)", "", label).strip())
-
-
-# Für lange ESCO-Namen, die im Dashboard schwer lesbar sind (nach Bedarf ergänzen)
-ANZEIGE_NAMEN = {
-    "data extraction, transformation and loading tools": "ETL-Tools",
-    "tools for software configuration management": "Versionskontrolle / Konfigurationsmanagement",
-    "database management systems": "Datenbanksysteme",
-}
