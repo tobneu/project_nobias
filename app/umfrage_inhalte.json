@@ -1,0 +1,66 @@
+{
+  "texte": {
+    "start_titel": "Wen würden Sie einladen?",
+    "start_text": "MeritMe ist ein Studienprojekt im Master „AI for Sustainable Technologies“ an der FH Salzburg. Das Werkzeug liest aus einer Stellenanzeige die geforderten Skills und zeigt, welche davon im Lebenslauf vorkommen.\n\n**Ihre Aufgabe:** Sie sehen zwei IT-Stellen mit je sechs Bewerbungen und entscheiden, wen Sie einladen würden. Danach folgen ein paar kurze Fragen. IT-Wissen brauchen Sie nicht, jeder geforderte Skill ist kurz erklärt. Wir testen das Werkzeug, nicht Sie.\n\n**Was MeritMe vergleicht:** nur fachliche IT-Skills aus [ESCO](https://esco.ec.europa.eu/en), der Skill-Liste der EU. Produkte wie Snowflake stehen dort nicht und werden deshalb nicht erkannt. Teamfähigkeit oder Kommunikation bewertet MeritMe bewusst nicht. Das können Sie im Gespräch besser beurteilen.\n\nDer Test dauert etwa 15 Minuten. Am besten geht er am Laptop. Stellenanzeigen und Lebensläufe sind auf Englisch.",
+    "einwilligung": "**Entwurf, noch nicht freigegeben.**\n\n- Die Teilnahme ist freiwillig. Sie können jederzeit abbrechen.\n- Wir speichern Ihre Antworten, welche Profile Sie öffnen und wann. Namen und IP-Adresse speichert die Umfrage nicht. Persönliche Links tragen ein Kürzel, über das wir Ihre Antworten zuordnen könnten.\n- Damit Sie den Test fortsetzen können, setzt die Seite ein technisch notwendiges Cookie.\n- Am Ende können Sie freiwillig Kontaktdaten angeben. Nur dann sind Ihre Antworten mit Ihrem Namen verknüpft.\n- Kontaktdaten und Kürzel löschen wir am 28.02.2027. Die Antworten bleiben ohne Personenbezug für unseren Projektbericht erhalten.\n- Einzelne Fälle sind für den Test gezielt ausgewählt. Wir erklären sie am Ende.\n- Verantwortlich: Projektteam MeritMe, FH Salzburg. Kontakt: [Mailadresse eintragen]",
+    "einwilligung_haken": "Ich habe die Hinweise gelesen und nehme freiwillig teil.",
+    "anforderungen_titel": "Die Stelle",
+    "anforderungen_text": "Bitte lesen Sie die Stellenanzeige. Sie suchen eine passende Person für diese Stelle.",
+    "anforderungen_frage": "Welche drei fachlichen Anforderungen sind für diese Stelle am wichtigsten?",
+    "anforderungen_hinweis": "Bitte wählen Sie genau drei aus, nach Ihrem Eindruck aus der Anzeige. MeritMe hat die Liste automatisch ausgelesen. Soft-Skills wie Kommunikation und Ähnliches fehlt darin bewusst.",
+    "anforderungen_fehlt": "Fehlt in der Liste eine wichtige fachliche Anforderung? (optional)",
+    "auswahl_frage": "Wen laden Sie zum Erstgespräch ein?",
+    "auswahl_hinweis": "Bitte wählen Sie bis zu drei Personen aus. Über „Öffnen“ sehen Sie die Skills und den Lebenslauf.",
+    "auswahl_begruendung": "Warum haben Sie sich so entschieden?",
+    "kontrollfall_einleitung": "Eine zweite Stelle, gleiche Aufgabe. Die Stellenanzeige können Sie unter der Überschrift aufklappen.",
+    "vertrauen_frage": "Wie sehr vertrauen Sie der Darstellung von MeritMe?",
+    "vertrauen_begruendung": "Warum? (optional)",
+    "aufloesung_titel": "Ein Fall war gezielt ausgewählt",
+    "aufloesung_a": "Bei der ersten Stelle stand #IT-9B4C mit 77 % auf Platz 1. Im Lebenslauf fehlt aber Erfahrung mit ETL-Pipelines, also damit, Daten aus verschiedenen Quellen zu holen, umzuwandeln und zu laden. Die Anzeige verlangt das ausdrücklich. Der Score zählt jeden Skill gleich. Was wichtig ist, entscheiden Sie.\n\n#IT-9B4C ist ein erfundenes Profil. Bei der zweiten Stelle war #IT-C27E ebenfalls erfunden, dort hat Platz 1 aber gut gepasst. Alle anderen Profile sind anonymisierte echte Lebensläufe.",
+    "aufloesung_b": "Bei der ersten Stelle hat #IT-9B4C die meisten geforderten Skills, 10 von 13. Im Lebenslauf fehlt aber Erfahrung mit ETL-Pipelines, also damit, Daten aus verschiedenen Quellen zu holen, umzuwandeln und zu laden. Die Anzeige verlangt das ausdrücklich. MeritMe berechnet normalerweise einen Score und eine Rangliste, und dort steht #IT-9B4C mit 77 % auf Platz 1. Sie haben die Liste ohne Score gesehen, damit wir beides vergleichen können.\n\n#IT-9B4C ist ein erfundenes Profil. Bei der zweiten Stelle war #IT-C27E ebenfalls erfunden, dort haben die Skills aber gut gepasst. Alle anderen Profile sind anonymisierte echte Lebensläufe.",
+    "aufloesung_bemerkt": "Haben Sie das bei Ihrer Auswahl bemerkt?",
+    "aufloesung_folge": "Was ändert das für Sie? (optional)",
+    "verstaendnis_einleitung": "Hier sehen Sie die Shortlist zur ersten Stelle mit Score und Rang. Bitte beantworten Sie die Frage mit Hilfe der Ansicht.",
+    "feedback_titel": "Zum Schluss",
+    "kontakt_text": "Dürfen wir uns für Rückfragen melden? Dann tragen Sie bitte Ihre Kontaktdaten ein. Das ist freiwillig.",
+    "kontakt_haken": "Ich stimme zu, dass meine Kontaktdaten bis 28.02.2027 zusammen mit meinen Antworten gespeichert werden.",
+    "danke_titel": "Vielen Dank!",
+    "danke_text": "Ihre Antworten sind gespeichert. Sie können das Fenster jetzt schließen."
+  },
+  "verstaendnis": [
+    {
+      "id": "rang_erklaeren",
+      "frage": "Warum steht #IT-20EC vor #IT-7F0E?",
+      "optionen": ["#IT-20EC hat insgesamt mehr Skills im Lebenslauf", "#IT-20EC hat mehr Berufserfahrung", "#IT-20EC erfüllt 8 statt 6 der 13 geforderten Skills", "Die Reihenfolge ist zufällig", "Weiß ich nicht"],
+      "richtig": ["#IT-20EC erfüllt 8 statt 6 der 13 geforderten Skills"],
+      "mehrfach": false,
+      "hinweis": "Der Skill-Score ist der Anteil der geforderten Skills, die im Lebenslauf vorkommen. Vergleichen Sie die Spalte „Treffer“.",
+      "aktiv": true
+    },
+    {
+      "id": "geteilter_rang",
+      "frage": "Was bedeutet der Rang „2–3“?",
+      "optionen": ["Das System ist sich beim Platz unsicher", "Zwei Personen haben denselben Score und teilen sich den Platz", "Die Person war zuerst auf Platz 2 und ist jetzt auf Platz 3", "Die Person erfüllt zwei von drei Bedingungen", "Weiß ich nicht"],
+      "richtig": ["Zwei Personen haben denselben Score und teilen sich den Platz"],
+      "mehrfach": false,
+      "hinweis": "Vergleichen Sie den Score der Personen, bei denen „2–3“ steht.",
+      "aktiv": true
+    },
+    {
+      "id": "fehlende_skills",
+      "frage": "Welche zwei dieser geforderten Skills fehlen bei #IT-20EC?",
+      "optionen": ["Python", "Webservices", "ETL-Tools", "Software ausrollen", "SQL"],
+      "richtig": ["Webservices", "Software ausrollen"],
+      "mehrfach": true,
+      "hinweis": "Öffnen Sie das Profil #IT-20EC. Unter „Fehlt“ stehen die geforderten Skills, die MeritMe im Lebenslauf nicht gefunden hat.",
+      "aktiv": true
+    }
+  ],
+  "feedback": [
+    {"id": "verstaendlich", "frage": "Wie gut war nachvollziehbar, warum jemand weiter oben oder unten steht?", "typ": "skala", "aktiv": true},
+    {"id": "gewichtung", "frage": "Würde es Ihnen helfen, wenn Sie Skills selbst gewichten könnten?", "typ": "ja_nein", "aktiv": true},
+    {"id": "score_verwirrt", "frage": "Hat Sie der Score verwirrt?", "typ": "ja_nein", "aktiv": false},
+    {"id": "offen", "frage": "Was hat gefehlt oder gestört?", "typ": "text", "aktiv": true}
+  ],
+  "stichwoerter_prueffall": ["etl", "elt", "pipeline", "pipelines", "datenpipeline", "datenpipelines", "airflow", "datenintegration", "data integration", "ladeprozess", "ladeprozesse"]
+}

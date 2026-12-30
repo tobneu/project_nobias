@@ -1,0 +1,83 @@
+"""Auswertung des Value Tests: eine Zeile pro Teilnahme, dazu die beiden Kriterien aus Ziel 2. Ohne Streamlit."""
+import json
+
+import pandas as pd
+
+import umfrage_db as db
+
+PRUEFFALL, KONTROLLFALL = "#IT-9B4C", "#IT-C27E"
+ERKANNT = {"A", "B"}          # Regel vom 29.12.2026: Wer die Lücke nennt, hat sie erkannt, auch bei einer Einladung
+
+
+def teilnahmen_tabelle() -> pd.DataFrame:
+    """Eine Zeile pro begonnener Teilnahme, alle Antworten als Spalten schritt.feld."""
+    inhalte: dict[int, dict] = {}
+    antworten: dict[str, dict] = {}
+    for a in db.alle("antworten"):
+        antworten.setdefault(a["code"], {})[f"{a['schritt']}.{a['feld']}"] = json.loads(a["wert"])
+    bestaetigt = {e["code"]: e["fall"] for e in db.alle("einstufungen")}
+    zeilen = []
+    for person in db.alle("teilnahmen"):
+        if not person["begonnen"]:
+            continue
+        version = person["inhalt_version"]
+        if version not in inhalte:
+            inhalte[version] = db.lade_inhalte(version)[1]
+        a = antworten.get(person["code"], {})
+        zeile = {**person, **a}
+        if "prueffall.eingeladen" in a:
+            zeile["prueffall_vorschlag"] = db.einstufung_vorschlag(
+                a["prueffall.eingeladen"], a["prueffall.begruendung"], PRUEFFALL,
+                inhalte[version]["stichwoerter_prueffall"])
+            zeile["prueffall_bestaetigt"] = bestaetigt.get(person["code"])
+        if "kontrollfall.eingeladen" in a:
+            zeile["kontrollfall_eingeladen"] = KONTROLLFALL in a["kontrollfall.eingeladen"]
+        aufgaben = [wert for feld, wert in a.items() if feld.startswith("verstaendnis.")]
+        if aufgaben:
+            zeile["verstaendnis_geloest"] = sum(w["richtig"] and not w["hinweis"] for w in aufgaben)
+            zeile["verstaendnis_gesamt"] = len(aufgaben)
+        zeilen.append(zeile)
+    tabelle = pd.DataFrame(zeilen).astype(object)
+    return tabelle.where(tabelle.notna(), None)          # leere Felder als None, NaN würde als „vorhanden“ zählen
+
+
+def gewertete(tabelle: pd.DataFrame) -> pd.DataFrame:
+    """Nur abgeschickte Tests, das Team zählt nicht mit."""
+    return tabelle[tabelle["abgeschickt"].notna() & ~tabelle["gruppe"].isin(db.NICHT_GEWERTET)]
+
+
+def anforderungen_haeufigkeit(tabelle: pd.DataFrame) -> pd.DataFrame:
+    """Wie oft jede Anforderung zu den drei wichtigsten gewählt wurde, pro Gruppe."""
+    if tabelle.empty or (g := gewertete(tabelle)).empty:
+        return pd.DataFrame(columns=["Anforderung", "Gesamt"])
+    wahl = g[["gruppe", "anforderungen.anforderungen"]].explode("anforderungen.anforderungen", ignore_index=True)
+    zahlen = pd.crosstab(wahl["anforderungen.anforderungen"], wahl["gruppe"].map(db.GRUPPEN))
+    zahlen.insert(0, "Gesamt", zahlen.sum(axis=1))
+    return zahlen.sort_values("Gesamt", ascending=False, kind="stable").rename_axis("Anforderung").reset_index()
+
+
+def kennzahlen(tabelle: pd.DataFrame) -> pd.DataFrame:
+    """Pro Gruppe und Variante, nur gewertete Tests."""
+    spalten = ["Gruppe", "Variante", "Abgeschickt", "Prüffall erkannt", "Kontrollfall eingeladen",
+               "Aufgaben ohne Hilfe gelöst"]
+    if tabelle.empty:
+        return pd.DataFrame(columns=spalten)
+    zeilen = []
+    for (gruppe, variante), g in gewertete(tabelle).groupby(["gruppe", "variante"]):
+        geprueft = g["prueffall_bestaetigt"].dropna()
+        geloest, gesamt = (pd.to_numeric(g[s]).sum() if s in g else 0
+                           for s in ("verstaendnis_geloest", "verstaendnis_gesamt"))
+        zeilen.append([db.GRUPPEN[gruppe], db.VARIANTEN[variante], len(g),
+                       f"{geprueft.isin(ERKANNT).sum()} von {len(geprueft)} bestätigten",
+                       f"{int(g['kontrollfall_eingeladen'].sum())} von {len(g)}",
+                       f"{geloest / gesamt:.0%}" if gesamt else "–"])
+    return pd.DataFrame(zeilen, columns=spalten)
+
+
+def als_csv(tabelle: pd.DataFrame) -> bytes:
+    """CSV für Excel. Freitext, der wie eine Formel beginnt, bekommt ein Hochkomma, damit Excel ihn nicht ausführt."""
+    def zelle(wert):
+        if isinstance(wert, (list, dict)):
+            wert = json.dumps(wert, ensure_ascii=False)
+        return "'" + wert if isinstance(wert, str) and wert.lstrip()[:1] in ("=", "+", "-", "@") else wert
+    return tabelle.map(zelle).to_csv(index=False, sep=";").encode("utf-8-sig")

@@ -20,4 +20,5 @@ backgroundColor = "#F0F0EA"
 gatherUsageStats = false
 
 [client]
+showSidebarNavigation = false
 toolbarMode = "minimal"
